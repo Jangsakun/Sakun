@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { EmployeeMarkButton, useEmployeeMarks } from "./EmployeeMarkButton";
 
 import { getWorkplaceBadgeColor } from "@/app/lib/workplaceBadge";
 
@@ -646,6 +647,8 @@ function getUnavailableEmployeesForDate({
 
 export default function ScheduleTab() {
   const [weekMode, setWeekMode] = useState<WeekMode>("current");
+  // 당근 직원 평가 표시 ○ △ ✕ (2026-11-30). 직원관리와 같은 값.
+  const { marks: employeeMarks, cycle: cycleEmployeeMark } = useEmployeeMarks();
   const [selectedWorkplace, setSelectedWorkplace] = useState<WorkplaceName>("장사꾼");
 
   const days = useMemo(() => getWeekDaysInKst(weekMode), [weekMode]);
@@ -1057,10 +1060,14 @@ export default function ScheduleTab() {
   ) => {
     const shift = getEmployeeShiftForDate(emp, dateForShift);
     const isCheckedIn = isEmployeeCheckedInOnDate(emp, dateForShift);
+    const showMark = isCarrotEmployee(emp) && emp.id != null;
 
     return (
-      <button
+      <span
         key={`${emp.id ?? emp.name}-${index}-${dateForShift}`}
+        style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}
+      >
+      <button
         type="button"
         onClick={() => openEditModal(emp)}
         style={{
@@ -1106,6 +1113,13 @@ export default function ScheduleTab() {
           </span>
         )}
       </button>
+      {showMark && (
+        <EmployeeMarkButton
+          mark={employeeMarks[String(emp.id)] ?? null}
+          onClick={() => cycleEmployeeMark(emp.id as number | string)}
+        />
+      )}
+      </span>
     );
   };
 

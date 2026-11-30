@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
     const { data, error } = await supabase
       .from("employees")
-      .select("id, name, employment_type")
+      .select("id, name, employment_type, workplace_name")
       .eq("name", name)
       .eq("birth_date", birthDate)
       .eq("phone_last4", phoneLast4)

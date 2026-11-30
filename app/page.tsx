@@ -75,6 +75,7 @@ type ValidateEmployeeResponse = {
     id?: string;
     name?: string;
     employment_type?: string | null;
+    workplace_name?: string | null;
   };
 };
 
@@ -267,6 +268,34 @@ async function isCarrotWorker(current: { name: string; birthDate: string; phoneL
   } catch {
     return false;
   }
+}
+
+/**
+ * 다음 주 스케줄 미제출 알림 대상인지(2026-11-30 사용자 요청).
+ * 고정 근로자 + 근무지 장사꾼(비어 있으면 장사꾼)만. 당근은 제외. DB 직원 정보 기준, 확인 실패 시 false.
+ */
+async function isScheduleReminderTarget(current: { name: string; birthDate: string; phoneLast4: string }) {
+  try {
+    const response = await fetch("/api/auth/validate-employee", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify({ name: current.name, birthDate: current.birthDate, phoneLast4: current.phoneLast4 }),
+    });
+    const data: ValidateEmployeeResponse = await response.json();
+    const employmentType = data.employee?.employment_type || "fixed";
+    const workplace = String(data.employee?.workplace_name || "").trim() || "장사꾼";
+
+    return data.success === true && employmentType === "fixed" && workplace === "장사꾼";
+  } catch {
+    return false;
+  }
+}
+
+/** 목·금·토·일(KST)이면 스케줄 칸이 "다음 주"를 받고 있습니다(getScheduleTargetMondayInKst 와 같은 기준). */
+function isNextWeekScheduleDay(date = new Date()) {
+  const day = new Date(date.toLocaleString("en-US", { timeZone: "Asia/Seoul" })).getDay();
+  return day === 0 || day >= 4;
 }
 
 function getCheckoutAvailability(date = new Date(), exempt = false): CheckoutAvailability {
@@ -1410,6 +1439,26 @@ export default function Home() {
       return;
     }
 
+    // 다음 주 스케줄 미제출 알림(2026-11-30): 목~일, 고정·장사꾼 근로자만. 출퇴근은 막지 않습니다.
+    if (
+      isNextWeekScheduleDay() &&
+      !isScheduleChecking &&
+      scheduleStatus === "pending" &&
+      (await isScheduleReminderTarget(employee)) &&
+      window.confirm(
+        "다음 주 스케줄을 아직 선택하지 않았습니다.\n지금 선택하시겠어요?\n\n[취소]를 누르면 " +
+          (type === "check-in" ? "출근" : "퇴근") +
+          "만 기록합니다."
+      )
+    ) {
+      setScheduleOpen(true);
+      setMessage("다음 주 스케줄을 선택한 뒤 제출해주세요.");
+      setTimeout(() => {
+        document.getElementById("weekly-schedule")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 50);
+      return;
+    }
+
     // 전자 근로계약서: 작성할 계약서가 있으면 출근 전에 먼저 안내합니다.
     // 출근을 막지는 않습니다(2026-10-14 결정) — [취소]를 누르면 출근만 기록합니다.
     // 당근 근로자의 1주 계약이 끝났으면 여기서 새 1주 계약서가 준비됩니다.
@@ -2053,6 +2102,7 @@ export default function Home() {
 
         {shouldShowSchedule && (
           <div
+            id="weekly-schedule"
             style={
               isSchedulePending
                 ? schedulePendingCardStyle

@@ -14,6 +14,7 @@ import ScheduleTab from "./components/ScheduleTab";
 import DbSizeTab from "./components/DbSizeTab";
 import EContractTab from "./components/EContractTab";
 import InquiryTab from "./components/InquiryTab";
+import { EmployeeMarkButton, useEmployeeMarks } from "./components/EmployeeMarkButton";
 import SmsWorkerBanner from "./components/SmsWorkerBanner";
 import {
   cell,
@@ -372,6 +373,8 @@ export default function AdminPage() {
   const [attendanceSearch, setAttendanceSearch] = useState("");
 
   const [employees, setEmployees] = useState<Employee[]>([]);
+  // 당근 직원 평가 표시 ○ △ ✕ — 스케줄 조회 탭과 같은 값(2026-11-30)
+  const { marks: employeeMarks, cycle: cycleEmployeeMark } = useEmployeeMarks();
   const [employeeLoading, setEmployeeLoading] = useState(false);
   const [employeeMessage, setEmployeeMessage] = useState("");
   const [employeeSearch, setEmployeeSearch] = useState("");
@@ -3043,8 +3046,17 @@ export default function AdminPage() {
                       return (
                         <tr key={employee.id} style={{ color: rowColor }}>
                           <td style={{ ...empTdStyle, ...empStickyLeftStyle, color: rowColor }}>
-                            <span style={{ fontWeight: 800, fontSize: "14px" }}>
-                              {employee.name}
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                              <span style={{ fontWeight: 800, fontSize: "14px" }}>
+                                {employee.name}
+                              </span>
+                              {employee.employment_type === "carrot" && (
+                                <EmployeeMarkButton
+                                  size={22}
+                                  mark={employeeMarks[String(employee.id)] ?? null}
+                                  onClick={() => cycleEmployeeMark(employee.id)}
+                                />
+                              )}
                             </span>
                           </td>
 
