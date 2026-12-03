@@ -162,6 +162,16 @@ export default function EContractTab() {
   const [message, setMessage] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ContractRow["status"]>("all");
   const [search, setSearch] = useState("");
+  // 고용형태 보기(2026-12-03 사용자 요청): 전체 / 고정 / 당근
+  const [typeFilter, setTypeFilter] = useState<"all" | "fixed" | "carrot">("all");
+  const matchesType = useCallback(
+    (row: ContractRow) => {
+      if (typeFilter === "all") return true;
+      const isCarrot = row.employee?.employment_type === "carrot";
+      return typeFilter === "carrot" ? isCarrot : !isCarrot;
+    },
+    [typeFilter]
+  );
   const [busyId, setBusyId] = useState<number | null>(null);
   const [wageYear, setWageYear] = useState(String(new Date().getFullYear() + 1));
   const [wageValue, setWageValue] = useState("");
@@ -234,9 +244,10 @@ export default function EContractTab() {
     return (data?.contracts ?? []).filter(
       (row) =>
         (statusFilter === "all" || row.status === statusFilter) &&
+        matchesType(row) &&
         (!keyword || row.employee_name.includes(keyword))
     );
-  }, [data, statusFilter, search]);
+  }, [data, statusFilter, search, matchesType]);
 
   const openPdf = async (row: ContractRow, download: boolean) => {
     try {
@@ -377,7 +388,7 @@ export default function EContractTab() {
     return <div style={emptyStyle}>불러오는 중...</div>;
   }
 
-  const pending = data?.pending ?? [];
+  const pending = (data?.pending ?? []).filter(matchesType);
   const streaks = data?.weekStreaks ?? [];
   const wages = data?.minimumWages ?? [];
 
@@ -460,6 +471,11 @@ export default function EContractTab() {
             <option value="signed">서명 완료</option>
             <option value="ended">종료</option>
             <option value="void">무효</option>
+          </select>
+          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as typeof typeFilter)} style={inputStyle}>
+            <option value="all">고정 + 당근</option>
+            <option value="fixed">고정만</option>
+            <option value="carrot">당근만</option>
           </select>
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="이름 검색" style={inputStyle} />
           <button style={ghostButtonStyle} onClick={load}>
