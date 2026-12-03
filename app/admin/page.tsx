@@ -379,6 +379,8 @@ export default function AdminPage() {
   const [employeeMessage, setEmployeeMessage] = useState("");
   const [employeeSearch, setEmployeeSearch] = useState("");
   const [contractSearch, setContractSearch] = useState("");
+  // 근로계약서 탭 고용형태 보기(2026-12-03): 전체 / 고정 / 당근
+  const [contractTypeFilter, setContractTypeFilter] = useState<"all" | "fixed" | "carrot">("all");
 
   const [payrollRows, setPayrollRows] = useState<PayrollRow[]>([]);
   const [payrollLoading, setPayrollLoading] = useState(false);
@@ -1213,9 +1215,14 @@ export default function AdminPage() {
       const matchesWorkplace =
         matchesWorkplaceFilter(selectedWorkplaces, employeeWorkplace);
 
-      return matchesName && matchesWorkplace;
+      const isCarrot = employee.employment_type === "carrot";
+      const matchesType =
+        contractTypeFilter === "all" ||
+        (contractTypeFilter === "carrot" ? isCarrot : !isCarrot);
+
+      return matchesName && matchesWorkplace && matchesType;
     });
-  }, [employees, selectedWorkplaces, contractSearch]);
+  }, [employees, selectedWorkplaces, contractSearch, contractTypeFilter]);
 
   const payrollSummary = useMemo(() => {
     return filteredPayrollRows.reduce(
@@ -3936,7 +3943,7 @@ export default function AdminPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "minmax(280px, 1.2fr) minmax(240px, 1fr) auto",
+          gridTemplateColumns: "minmax(240px, 1.2fr) 150px minmax(240px, 1fr) auto",
           gap: "12px",
           alignItems: "end",
           marginBottom: "18px",
@@ -3954,6 +3961,19 @@ export default function AdminPage() {
               width: "100%",
             }}
           />
+        </div>
+
+        <div style={fieldGroupStyle}>
+          <label style={labelStyle}>고용형태</label>
+          <select
+            value={contractTypeFilter}
+            onChange={(e) => setContractTypeFilter(e.target.value as typeof contractTypeFilter)}
+            style={{ ...inputStyle, width: "100%" }}
+          >
+            <option value="all">고정 + 당근</option>
+            <option value="fixed">고정만</option>
+            <option value="carrot">당근만</option>
+          </select>
         </div>
 
         <div style={workplaceFieldGroupStyle}>
