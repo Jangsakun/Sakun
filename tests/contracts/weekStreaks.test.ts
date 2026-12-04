@@ -1,7 +1,7 @@
 // 1주 계약 연속 2주 이상 목록(주 단위, 2026-12-04). 실행: npx tsx --test tests/contracts/weekStreaks.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findWeekStreaks } from "../../app/lib/contracts/server";
+import { findWeekStreaks, isOngoingWeekStreak } from "../../app/lib/contracts/server";
 
 const week = (start: string, end: string, status = "signed") => ({ employee_id: 293, employee_name: "이서정", kind: "week", status, start_date: start, end_date: end });
 const weeks = [
@@ -52,4 +52,12 @@ test("11개월 계약 뒤에 다시 1주 연속이 생기면 다시 나옴", () 
   const streaks = findWeekStreaks(rows);
   assert.equal(streaks.length, 1);
   assert.equal(streaks[0].from, "2027-11-01");
+});
+
+test("최근 연속만: 이번 주·지난주에 끝난 연속만 남김", () => {
+  const now = new Date("2026-12-04T03:00:00Z"); // 12/4(금) KST, 이번 주 월 11/30, 지난주 월 11/23
+  assert.equal(isOngoingWeekStreak({ to: "2026-12-04" }, now), true);
+  assert.equal(isOngoingWeekStreak({ to: "2026-11-28" }, now), true); // 지난주 토요일
+  assert.equal(isOngoingWeekStreak({ to: "2026-11-23" }, now), true);
+  assert.equal(isOngoingWeekStreak({ to: "2026-11-20" }, now), false);
 });

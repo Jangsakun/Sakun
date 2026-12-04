@@ -166,3 +166,16 @@ export function findWeekStreaks(
 
   return streaks.sort((a, b) => b.count - a.count);
 }
+
+/**
+ * 지금도 이어지고 있는 연속만(2026-12-04 사용자 요청: "최근 이어진 사람만").
+ * 마지막 계약이 이번 주 또는 지난주(월~일, KST)에 끝났으면 아직 한 주도 비지 않은 것으로 봅니다.
+ */
+export function isOngoingWeekStreak(streak: Pick<WeekStreak, "to">, now = new Date()) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  const daysSinceMonday = (new Date(todayMs).getUTCDay() + 6) % 7;
+  const lastWeekMonday = new Date(todayMs - (daysSinceMonday + 7) * 86400000).toISOString().slice(0, 10);
+
+  return streak.to >= lastWeekMonday;
+}

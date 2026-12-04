@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { findWeekStreaks, isAdminRequest, serviceClient } from "@/app/lib/contracts/server";
+import { findWeekStreaks, isAdminRequest, isOngoingWeekStreak, serviceClient } from "@/app/lib/contracts/server";
 import { CONTRACT_LINK_PURPOSE } from "@/app/lib/contracts/downloadLink";
 
 /**
@@ -101,7 +101,7 @@ export async function GET(request: Request) {
     smsReady: !smsRows.error,
     contracts: withSms,
     pending: rows.filter((r) => r.status === "pending").map((r) => ({ ...r, employee: withEmployee(r) })),
-    weekStreaks: findWeekStreaks(rows),
+    weekStreaks: findWeekStreaks(rows).filter((s) => isOngoingWeekStreak(s)),
     minimumWages: wages.data ?? [],
   });
 }
