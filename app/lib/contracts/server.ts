@@ -88,6 +88,8 @@ export type WeekStreak = {
   count: number;
   from: string;
   to: string;
+  /** 이어진 계약이 전부 토요일 하루짜리면 true — 토요일 근무자(2026-12-04) */
+  saturdayOnly: boolean;
 };
 
 /**
@@ -143,12 +145,18 @@ export function findWeekStreaks(
       const resolved = !!converted && converted >= list[i - 1].end_date!;
 
       if (count >= minCount && !resolved) {
+        const run = list.slice(runStart, i);
+        const saturdayOnly = run.every(
+          (r) => r.start_date === r.end_date && new Date(`${r.start_date}T00:00:00Z`).getUTCDay() === 6
+        );
+
         streaks.push({
           employeeId,
           employeeName: list[runStart].employee_name,
           count,
           from: list[runStart].start_date!,
           to: list[i - 1].end_date!,
+          saturdayOnly,
         });
       }
 

@@ -80,7 +80,7 @@ function EmployeeName({ row }: { row: ContractRow }) {
   );
 }
 
-type WeekStreak = { employeeId: number; employeeName: string; count: number; from: string; to: string };
+type WeekStreak = { employeeId: number; employeeName: string; count: number; from: string; to: string; saturdayOnly?: boolean };
 type MinimumWage = { year: number; hourly_wage: number; note: string | null; updated_at: string };
 
 type ApiResponse = {
@@ -452,13 +452,30 @@ export default function EContractTab() {
           <p style={{ ...hintStyle, color: "#92400e" }}>
             1주 계약을 계속 이어 쓰면 기간을 정하지 않은 계약으로 볼 여지가 있습니다. 고용구분(고정 전환)을 검토해 주세요.
           </p>
-          <ul style={{ margin: "8px 0 0", paddingLeft: "18px" }}>
-            {streaks.map((s) => (
-              <li key={`${s.employeeId}-${s.from}`}>
-                {s.employeeName} — {s.count}주 연속 ({s.from} ~ {s.to})
-              </li>
-            ))}
-          </ul>
+          {[
+            { title: "평일 근무", list: streaks.filter((s) => !s.saturdayOnly) },
+            { title: "토요일 근무", list: streaks.filter((s) => s.saturdayOnly) },
+          ].map(
+            (group) =>
+              group.list.length > 0 && (
+                <div key={group.title} style={{ marginTop: "10px" }}>
+                  <div style={{ fontWeight: 800, fontSize: "13px" }}>
+                    {group.title} {group.list.length}명
+                  </div>
+                  <ul style={{ margin: "4px 0 0", paddingLeft: "18px" }}>
+                    {group.list.map((s) => (
+                      <li key={`${s.employeeId}-${s.from}`}>
+                        {s.employeeName}
+                        {s.saturdayOnly && (
+                          <span style={{ ...badgeStyle, color: "#6d28d9", backgroundColor: "#ede9fe", marginLeft: "6px" }}>토요일</span>
+                        )}{" "}
+                        — {s.count}주 연속 ({s.from} ~ {s.to})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+          )}
         </section>
       )}
 

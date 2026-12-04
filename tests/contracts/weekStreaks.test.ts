@@ -22,6 +22,8 @@ test("토요일만 근무: 매주 토요일이 이어지면 나오고, 한 주 �
   const streaks = findWeekStreaks([sat("2026-10-31"), sat("2026-11-07"), sat("2026-11-14"), sat("2026-11-21"), sat("2026-11-28")]);
   assert.equal(streaks.length, 1);
   assert.equal(streaks[0].count, 5);
+  assert.equal(streaks[0].saturdayOnly, true);
+  assert.equal(findWeekStreaks(weeks)[0].saturdayOnly, false); // 평일+토요일 섞이면 평일 근무
 
   // 10/31 다음이 11/21(2주 비움) → 끊김, 11/21~11/28 은 2주 연속
   const gap = findWeekStreaks([sat("2026-10-17"), sat("2026-10-31"), sat("2026-11-21"), sat("2026-11-28")]);
