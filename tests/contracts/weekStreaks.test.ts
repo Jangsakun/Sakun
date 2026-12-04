@@ -1,4 +1,4 @@
-// 1주 계약 연속 4회 이상 목록. 실행: npx tsx --test tests/contracts/weekStreaks.test.ts
+// 1주 계약 연속 2주 이상 목록(주 단위, 2026-12-04). 실행: npx tsx --test tests/contracts/weekStreaks.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findWeekStreaks } from "../../app/lib/contracts/server";
@@ -12,9 +12,26 @@ const weeks = [
   week("2026-11-09", "2026-11-13"),
 ];
 
-test("1주 계약 5회 연속이면 목록에 나옴", () => {
+test("계약 5건이 4주에 걸쳐 이어지면 4주 연속으로 나옴(같은 주 평일+토요일은 1주)", () => {
   assert.equal(findWeekStreaks(weeks).length, 1);
-  assert.equal(findWeekStreaks(weeks)[0].count, 5);
+  assert.equal(findWeekStreaks(weeks)[0].count, 4);
+});
+
+test("토요일만 근무: 매주 토요일이 이어지면 나오고, 한 주 비면 끊김", () => {
+  const sat = (d: string) => ({ ...week(d, d), employee_id: 335, employee_name: "최준일" });
+  const streaks = findWeekStreaks([sat("2026-10-31"), sat("2026-11-07"), sat("2026-11-14"), sat("2026-11-21"), sat("2026-11-28")]);
+  assert.equal(streaks.length, 1);
+  assert.equal(streaks[0].count, 5);
+
+  // 10/31 다음이 11/21(2주 비움) → 끊김, 11/21~11/28 은 2주 연속
+  const gap = findWeekStreaks([sat("2026-10-17"), sat("2026-10-31"), sat("2026-11-21"), sat("2026-11-28")]);
+  assert.equal(gap.length, 1);
+  assert.equal(gap[0].from, "2026-11-21");
+  assert.equal(gap[0].count, 2);
+});
+
+test("1주짜리 한 번만이면 안 나옴", () => {
+  assert.equal(findWeekStreaks([week("2026-11-02", "2026-11-06")]).length, 0);
 });
 
 test("그 뒤 11개월 계약으로 전환했으면 목록에서 빠짐(이서정, 2026-11-23)", () => {

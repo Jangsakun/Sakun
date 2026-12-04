@@ -84,18 +84,21 @@ export async function logContractEvent(
 export type WeekStreak = {
   employeeId: number;
   employeeName: string;
+  /** 이어진 주 수(월~일 기준). 같은 주에 평일 계약 + 토요일 계약이 있어도 1주. */
   count: number;
   from: string;
   to: string;
 };
 
 /**
- * 같은 근로자의 1주 계약이 공백 없이 연속 4회 이상인 경우.
- * 1주 계약은 금요일에 끝나므로 다음 계약이 그다음 월요일(3일 뒤)까지 시작하면 "연속"으로 봅니다.
+ * 같은 근로자의 1주 계약이 빈 주 없이 연속 2주 이상인 경우(2026-12-04 기준 변경: 4회 → 2주).
+ * 주(월~일) 단위로 봅니다. 다음 계약이 같은 주이거나 바로 다음 주에 시작하면 "연속".
+ * → 토요일만 일하는 근로자(토~토 하루짜리 계약)도 매주 이어지면 잡힙니다.
+ *   (이전 규칙은 "3일 안에 다음 계약 시작"이라 토요일 근로자는 7일 간격이라 빠졌음)
  */
 export function findWeekStreaks(
   rows: { employee_id: number; employee_name: string; kind: string; status: string; start_date: string | null; end_date: string | null }[],
-  minCount = 4
+  minCount = 2
 ): WeekStreak[] {
   const byEmployee = new Map<number, typeof rows>();
   // 11개월 계약으로 전환한 근로자(2026-11-23): 그 11개월 계약 시작 전의 1주 연속은 이미 해결된 것이므로 표시하지 않습니다.
@@ -118,7 +121,8 @@ export function findWeekStreaks(
   }
 
   const dayMs = 86400000;
-  const toMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
+  // 월요일 시작 주 번호(1970-01-01 은 목요일 → +3 하면 월요일 경계)
+  const weekNo = (d: string) => Math.floor((Date.parse(`${d}T00:00:00Z`) / dayMs + 3) / 7);
   const streaks: WeekStreak[] = [];
 
   for (const [employeeId, list] of byEmployee) {
@@ -129,11 +133,11 @@ export function findWeekStreaks(
     for (let i = 1; i <= list.length; i++) {
       const continues =
         i < list.length &&
-        (toMs(list[i].start_date!) - toMs(list[i - 1].end_date!)) / dayMs <= 3;
+        weekNo(list[i].start_date!) - weekNo(list[i - 1].end_date!) <= 1;
 
       if (continues) continue;
 
-      const count = i - runStart;
+      const count = weekNo(list[i - 1].end_date!) - weekNo(list[runStart].start_date!) + 1;
 
       const converted = elevenMonthStart.get(employeeId);
       const resolved = !!converted && converted >= list[i - 1].end_date!;

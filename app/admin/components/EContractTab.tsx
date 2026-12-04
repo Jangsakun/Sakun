@@ -448,14 +448,14 @@ export default function EContractTab() {
 
       {streaks.length > 0 && (
         <section style={warnBoxStyle}>
-          <strong>⚠️ 1주 계약이 공백 없이 4회 이상 이어진 근로자</strong>
+          <strong>⚠️ 1주 계약이 빈 주 없이 2주 이상 이어진 근로자 (토요일만 근무 포함)</strong>
           <p style={{ ...hintStyle, color: "#92400e" }}>
             1주 계약을 계속 이어 쓰면 기간을 정하지 않은 계약으로 볼 여지가 있습니다. 고용구분(고정 전환)을 검토해 주세요.
           </p>
           <ul style={{ margin: "8px 0 0", paddingLeft: "18px" }}>
             {streaks.map((s) => (
               <li key={`${s.employeeId}-${s.from}`}>
-                {s.employeeName} — {s.count}회 연속 ({s.from} ~ {s.to})
+                {s.employeeName} — {s.count}주 연속 ({s.from} ~ {s.to})
               </li>
             ))}
           </ul>
