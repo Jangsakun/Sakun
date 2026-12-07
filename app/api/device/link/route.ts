@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { readDeviceLinkToken, relinkEmployeeDevice } from "@/app/lib/deviceLink";
+import { addEmployeeDevice, readDeviceLinkToken } from "@/app/lib/deviceLink";
 
 /**
  * 1회용 연결표로 이 브라우저를 직원 기기로 연결합니다(2026-10-30).
@@ -45,7 +45,8 @@ export async function POST(request: Request) {
 
     // 같은 브라우저에서 다시 연 경우: 이미 연결돼 있으니 그대로 성공
     if (payload.d !== trimmedDeviceId) {
-      // 1회용: 가입한 기기가 아직 이 직원에 연결돼 있을 때만 옮깁니다. 한 번 쓰면 연결이 새 기기로 바뀌어 다시 못 씁니다.
+      // 가입한 기기가 아직 이 직원에 연결돼 있을 때만 추가합니다. 가입한 앱 안 브라우저 연결도 그대로 둡니다(최대 3개, 2026-12-07).
+      // 연결표는 10분 뒤 만료됩니다.
       const { data: original } = await supabase
         .from("employee_devices")
         .select("employee_id")
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const relinkError = await relinkEmployeeDevice(supabase, employee.id, trimmedDeviceId);
+      const relinkError = await addEmployeeDevice(supabase, employee.id, trimmedDeviceId);
 
       if (relinkError) {
         return NextResponse.json({ success: false, message: "기기 연결에 실패했습니다." }, { status: 500 });

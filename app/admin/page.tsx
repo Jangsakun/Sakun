@@ -1472,6 +1472,33 @@ export default function AdminPage() {
     }
   };
 
+  // 기기 연결 초기화(2026-12-07): 직원 1명당 화면 최대 3개까지 연결되므로, 폰 분실·남의 폰 연결 시 모두 풉니다.
+  const resetEmployeeDevices = async (employee: Employee) => {
+    try {
+      const countRes = await fetch(`/api/admin/employees/${employee.id}/devices`, { cache: "no-store" });
+      const countJson = await countRes.json();
+      const count = Number(countJson.count ?? 0);
+
+      if (count === 0) {
+        alert(`${employee.name} 직원은 연결된 기기가 없습니다.`);
+        return;
+      }
+
+      const ok = window.confirm(
+        `${employee.name} 직원의 기기 연결 ${count}개를 모두 풀까요?\n\n당근 직원은 가입 정보를 다시 입력하면 바로 연결되고,\n고정 직원은 재연결 코드가 있어야 다시 연결할 수 있습니다.`
+      );
+
+      if (!ok) return;
+
+      const res = await fetch(`/api/admin/employees/${employee.id}/devices`, { method: "DELETE" });
+      const json = await res.json();
+
+      alert(json.success ? `${employee.name} 직원의 기기 연결 ${json.deleted ?? count}개를 풀었습니다.` : json.message || "초기화하지 못했습니다.");
+    } catch {
+      alert("기기 연결 초기화 중 오류가 발생했습니다.");
+    }
+  };
+
   const issueReconnectCode = async (employee: Employee) => {
     const ok = window.confirm(
       `${employee.name} 직원의 기기 재연결 코드를 발급할까요?\n\n발급 후 새 휴대폰에서 재연결 코드로 다시 등록할 수 있습니다.`
@@ -3196,6 +3223,7 @@ export default function AdminPage() {
                                 deleting={deletingEmployeeId === employee.id}
                                 canCopyCode={!!reconnectInfo?.code}
                                 onIssueReconnect={() => issueReconnectCode(employee)}
+                                onResetDevices={() => resetEmployeeDevices(employee)}
                                 onCopyCode={() => copyReconnectCode(employee.id)}
                                 onToggleActive={() => toggleEmployeeActive(employee)}
                                 onDelete={() => deleteEmployee(employee)}
@@ -4511,6 +4539,7 @@ function EmployeeActionMenu({
   deleting,
   canCopyCode,
   onIssueReconnect,
+  onResetDevices,
   onCopyCode,
   onToggleActive,
   onDelete,
@@ -4520,6 +4549,7 @@ function EmployeeActionMenu({
   deleting: boolean;
   canCopyCode: boolean;
   onIssueReconnect: () => void;
+  onResetDevices: () => void;
   onCopyCode: () => void;
   onToggleActive: () => void;
   onDelete: () => void;
@@ -4611,6 +4641,15 @@ function EmployeeActionMenu({
             onClick={() => pick(onIssueReconnect)}
           >
             {reconnectLoading ? "발급중..." : "기기 재연결 코드 발급"}
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            style={empMenuItemStyle}
+            onClick={() => pick(onResetDevices)}
+          >
+            기기 연결 초기화
           </button>
 
           {canCopyCode && (

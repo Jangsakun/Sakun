@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createPendingContract } from "@/app/lib/contracts/lifecycle";
 import { serviceClient } from "@/app/lib/contracts/server";
-import { createDeviceLinkToken, relinkEmployeeDevice } from "@/app/lib/deviceLink";
+import { addEmployeeDevice, createDeviceLinkToken } from "@/app/lib/deviceLink";
 
 function maskResidentNumber(value: string) {
   const digits = value.replace(/[^0-9]/g, "");
@@ -473,7 +473,8 @@ export async function POST(request: Request) {
         String(existingEmployee.phone || "").replace(/[^0-9]/g, "") === phoneDigits;
 
       if (sameCarrotPerson) {
-        const relinkError = await relinkEmployeeDevice(supabase, existingEmployee.id, trimmedDeviceId);
+        // 기존 연결은 그대로 두고 이 브라우저를 추가합니다(최대 3개, 2026-12-07).
+        const relinkError = await addEmployeeDevice(supabase, existingEmployee.id, trimmedDeviceId);
 
         if (relinkError) {
           return NextResponse.json(

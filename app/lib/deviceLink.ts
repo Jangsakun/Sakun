@@ -57,6 +57,45 @@ export function readDeviceLinkToken(token: string, now = Date.now()): Payload | 
   }
 }
 
+/** 직원 1명이 동시에 연결해 둘 수 있는 화면(브라우저) 수(2026-12-07) */
+export const MAX_DEVICES_PER_EMPLOYEE = 3;
+
+/**
+ * 이 브라우저를 직원 기기 목록에 추가합니다(2026-12-07 사용자 요청).
+ * 같은 폰이라도 당근 앱 안 / 크롬 / 카톡 링크는 저장 공간이 달라 서로 다른 기기로 보입니다.
+ * 예전에는 한 곳을 연결하면 다른 곳이 끊겨 "자꾸 회원가입 창이 뜨는" 문제가 있었습니다(서문숙진).
+ * → 최근 MAX_DEVICES_PER_EMPLOYEE 개까지 함께 연결해 두고, 넘치면 가장 오래된 연결부터 풉니다.
+ * 한 브라우저 = 한 직원 규칙은 그대로입니다.
+ */
+export async function addEmployeeDevice(supabase: SupabaseClient, employeeId: number, deviceId: string) {
+  const { error: deleteOtherError } = await supabase.from("employee_devices").delete().eq("device_id", deviceId);
+
+  if (deleteOtherError) return deleteOtherError;
+
+  const { error: insertError } = await supabase
+    .from("employee_devices")
+    .insert([{ employee_id: employeeId, device_id: deviceId }]);
+
+  if (insertError) return insertError;
+
+  const { data: rows, error: listError } = await supabase
+    .from("employee_devices")
+    .select("id")
+    .eq("employee_id", employeeId)
+    .order("id", { ascending: false });
+
+  if (listError) return listError;
+
+  const overflow = (rows || []).slice(MAX_DEVICES_PER_EMPLOYEE).map((row) => row.id);
+
+  if (overflow.length > 0) {
+    const { error: trimError } = await supabase.from("employee_devices").delete().in("id", overflow);
+    if (trimError) return trimError;
+  }
+
+  return null;
+}
+
 /** 직원의 기기 연결을 이 기기 하나로 바꿉니다(재등록코드 재연결과 같은 방식). */
 export async function relinkEmployeeDevice(supabase: SupabaseClient, employeeId: number, deviceId: string) {
   const { error: deleteError } = await supabase.from("employee_devices").delete().eq("employee_id", employeeId);
