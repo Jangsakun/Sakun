@@ -3991,12 +3991,12 @@ export default function AdminPage() {
           />
         </div>
 
-        <div style={fieldGroupStyle}>
+        <div style={{ ...fieldGroupStyle, minWidth: 0 }}>
           <label style={labelStyle}>고용형태</label>
           <select
             value={contractTypeFilter}
             onChange={(e) => setContractTypeFilter(e.target.value as typeof contractTypeFilter)}
-            style={{ ...inputStyle, width: "100%" }}
+            style={{ ...inputStyle, width: "100%", boxSizing: "border-box" }}
           >
             <option value="all">고정 + 당근</option>
             <option value="fixed">고정만</option>
