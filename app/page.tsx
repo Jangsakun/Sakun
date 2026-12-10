@@ -18,6 +18,10 @@ import {
   type SegmentType,
 } from "@/app/lib/contractType";
 
+// 문의하기 버튼 노출 여부(2026-12-10 사용자 요청으로 숨김). 기능(/inquiry, 관리자 문의사항 탭)은 그대로 남아 있습니다.
+// 다시 쓰려면 true 로 바꾸면 됩니다.
+const SHOW_WORKER_INQUIRY = false;
+
 // Noto Sans KR 은 app/layout.tsx 의 구글 폰트 링크로 불러옵니다(빌드 때 다운로드하지 않음, 2026-11-27).
 const notoSansKr = {
   className: "",
@@ -749,7 +753,7 @@ export default function Home() {
   const [inquiryNewAnswers, setInquiryNewAnswers] = useState(0);
 
   useEffect(() => {
-    if (!employee?.id) return;
+    if (!SHOW_WORKER_INQUIRY || !employee?.id) return;
 
     fetch("/api/worker/inquiries", {
       method: "POST",
@@ -2386,6 +2390,7 @@ export default function Home() {
           <div style={payrollArrowStyle}>›</div>
         </Link>
 
+        {SHOW_WORKER_INQUIRY && (
         <Link href="/inquiry" style={{ ...payrollLinkStyle, marginTop: "10px", border: "1px solid #e5e7eb", background: "#ffffff" }}>
           <div style={{ ...payrollIconStyle, backgroundColor: "#f3f4f6" }}>💬</div>
           <div style={payrollTextWrapStyle}>
@@ -2412,6 +2417,7 @@ export default function Home() {
           </div>
           <div style={payrollArrowStyle}>›</div>
         </Link>
+        )}
 
       </section>
     </main>
