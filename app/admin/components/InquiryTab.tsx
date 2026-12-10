@@ -8,6 +8,7 @@ type Inquiry = {
   id: number;
   employeeId: number;
   employeeName: string;
+  residentFront?: string | null;
   workplaceName: string | null;
   message: string;
   photos?: string[];
@@ -152,6 +153,7 @@ export default function InquiryTab({ onPendingCount }: { onPendingCount?: (count
               <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
                 <div style={{ fontWeight: 800, whiteSpace: "nowrap" }}>
                   {item.employeeName}
+                  {item.residentFront && <span style={{ color: "#374151", fontWeight: 600, marginLeft: "4px" }}>({item.residentFront})</span>}
                   {item.workplaceName && <span style={{ color: "#6b7280", fontWeight: 600, marginLeft: "6px" }}>{item.workplaceName}</span>}
                 </div>
                 <div style={{ display: "flex", gap: "6px", alignItems: "center", whiteSpace: "nowrap" }}>

@@ -47,6 +47,22 @@ export async function GET(request: Request) {
   const rows = data ?? [];
   const urls = await signInquiryPhotos(supabase, rows.flatMap(photoPathsOf));
 
+  // 동명이인 구분용 주민번호 앞 6자리 (마스킹 값 "710906-2******" 에서 앞부분만)
+  const employeeIds = Array.from(new Set(rows.map((r) => Number(r.employee_id)).filter(Number.isFinite)));
+  const birthById = new Map<number, string>();
+
+  if (employeeIds.length > 0) {
+    const { data: emps } = await supabase
+      .from("employees")
+      .select("id, resident_number_masked")
+      .in("id", employeeIds);
+
+    for (const e of emps ?? []) {
+      const front = String(e.resident_number_masked || "").replace(/\D/g, "").slice(0, 6);
+      if (front.length === 6) birthById.set(Number(e.id), front);
+    }
+  }
+
   return NextResponse.json({
     success: true,
     pendingCount: rows.filter((r) => !r.answer).length,
@@ -54,6 +70,7 @@ export async function GET(request: Request) {
       id: r.id,
       employeeId: r.employee_id,
       employeeName: r.employee_name,
+      residentFront: birthById.get(Number(r.employee_id)) ?? null,
       workplaceName: r.workplace_name,
       message: r.message,
       photos: photoPathsOf(r).map((p) => urls.get(p)).filter(Boolean),
