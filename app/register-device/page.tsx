@@ -346,7 +346,7 @@ export default function RegisterDevicePage() {
                 </div>
 
                 <input
-                  placeholder="재연결 코드 = 주민번호 뒷자리 7자리 (재연결 시만 입력)"
+                  placeholder="재연결 코드 (주민번호 뒷자리 7자리)"
                   value={reconnectCode}
                   onChange={(e) =>
                     setReconnectCode(e.target.value.toUpperCase())
