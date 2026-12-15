@@ -4043,10 +4043,22 @@ export default function AdminPage() {
 
                 const isCarrot = emp.employment_type === "carrot";
 
+                // 비활성 직원은 회색으로 보이고 날짜 수정·저장·갱신을 막습니다(2026-12-15 사용자 요청).
+                const isInactive = !emp.is_active;
+
                 return (
-                  <tr key={emp.id}>
+                  <tr
+                    key={emp.id}
+                    style={isInactive ? { backgroundColor: "#f3f4f6", color: "#9ca3af" } : undefined}
+                    title={isInactive ? "비활성 직원 — 계약기간을 수정할 수 없습니다" : undefined}
+                  >
                     <td style={{ ...tdStyle, whiteSpace: "nowrap" }}>
                       {emp.name}
+                      {isInactive && (
+                        <span style={{ ...badgeStyle, marginLeft: 6, backgroundColor: "#e5e7eb", color: "#6b7280" }}>
+                          비활성
+                        </span>
+                      )}
                       {/* 고용형태 표시(2026-11-23 사용자 요청). 직원관리 목록과 같은 색 */}
                       <span
                         style={{
@@ -4087,7 +4099,8 @@ export default function AdminPage() {
                           );
                         }}
                         title="처음 입사한 날. 11개월 갱신할 때 비어 있으면 직전 계약 시작일로 자동으로 채워집니다."
-                        style={smallInputStyle}
+                        disabled={isInactive}
+                        style={isInactive ? { ...smallInputStyle, backgroundColor: "#f3f4f6", color: "#9ca3af", cursor: "not-allowed" } : smallInputStyle}
                       />
                     </td>
 
@@ -4105,7 +4118,8 @@ export default function AdminPage() {
                             )
                           );
                         }}
-                        style={smallInputStyle}
+                        disabled={isInactive}
+                        style={isInactive ? { ...smallInputStyle, backgroundColor: "#f3f4f6", color: "#9ca3af", cursor: "not-allowed" } : smallInputStyle}
                       />
                     </td>
 
@@ -4123,7 +4137,8 @@ export default function AdminPage() {
                             )
                           );
                         }}
-                        style={smallInputStyle}
+                        disabled={isInactive}
+                        style={isInactive ? { ...smallInputStyle, backgroundColor: "#f3f4f6", color: "#9ca3af", cursor: "not-allowed" } : smallInputStyle}
                       />
                     </td>
 
@@ -4162,7 +4177,8 @@ export default function AdminPage() {
                               alert("저장 중 오류 발생");
                             }
                           }}
-                          style={primarySmallButtonStyle}
+                          disabled={isInactive}
+                          style={isInactive ? { ...primarySmallButtonStyle, opacity: 0.35, cursor: "not-allowed" } : primarySmallButtonStyle}
                         >
                           저장
                         </button>
@@ -4170,6 +4186,7 @@ export default function AdminPage() {
                         <button
                           onClick={() => renewContract(emp)}
                           disabled={
+                            isInactive ||
                             !emp.contract_end_date ||
                             renewingContractId === emp.id
                           }
@@ -4182,11 +4199,13 @@ export default function AdminPage() {
                             ...secondarySmallButtonStyle,
                             whiteSpace: "nowrap",
                             opacity:
+                              isInactive ||
                               !emp.contract_end_date ||
                               renewingContractId === emp.id
                                 ? 0.4
                                 : 1,
                             cursor:
+                              isInactive ||
                               !emp.contract_end_date ||
                               renewingContractId === emp.id
                                 ? "default"
