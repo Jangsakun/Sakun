@@ -161,7 +161,86 @@ export async function POST(request: Request) {
       );
     }
 
-    // 재연결 코드를 입력한 경우, 다른 개인정보 입력 없이 코드만으로 재연결 처리
+    // 재연결 코드 = 주민번호 뒷자리 7자리(사람마다 고정, 2026-12-15 사용자 요청).
+    // 관리자 발급 코드(영문+숫자 6자리)와 겹치지 않습니다. 뒷자리만으로는 사람을 하나로 못 박을 수 있어 이름도 같이 확인합니다.
+    // 기존 연결은 그대로 두고 이 브라우저를 추가합니다(최대 3개).
+    if (/^[0-9]{7}$/.test(trimmedReconnectCode)) {
+      if (!trimmedName) {
+        return NextResponse.json(
+          { success: false, message: "이름을 입력하고 재연결 코드 칸에 주민번호 뒷자리 7자리를 넣어주세요." },
+          { status: 400 }
+        );
+      }
+
+      const { data: matches, error: matchError } = await supabase
+        .from("employees")
+        .select("id, name, phone, phone_last4, resident_number, resident_number_masked, birth_date, gender, bank_name, account_number, workplace_name, employment_type, is_active")
+        .eq("name", trimmedName)
+        .like("resident_number", `%${trimmedReconnectCode}`);
+
+      if (matchError) {
+        return NextResponse.json(
+          { success: false, message: "재연결 대상 확인 중 오류가 발생했습니다." },
+          { status: 500 }
+        );
+      }
+
+      const candidates = (matches ?? []).filter(
+        (e) => String(e.resident_number || "").replace(/[^0-9]/g, "").slice(6) === trimmedReconnectCode
+      );
+      const active = candidates.filter((e) => e.is_active !== false);
+
+      if (active.length === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: candidates.length > 0
+              ? "비활성화된 직원은 재연결할 수 없습니다."
+              : "이름과 주민번호 뒷자리가 맞는 직원을 찾을 수 없습니다. 다시 확인해주세요.",
+          },
+          { status: candidates.length > 0 ? 403 : 404 }
+        );
+      }
+
+      if (active.length > 1) {
+        return NextResponse.json(
+          { success: false, message: "같은 정보의 직원이 여러 명입니다. 관리자에게 문의해주세요." },
+          { status: 409 }
+        );
+      }
+
+      const target = active[0];
+      const linkError = await addEmployeeDevice(supabase, target.id, trimmedDeviceId);
+
+      if (linkError) {
+        return NextResponse.json(
+          { success: false, message: "기기 연결 중 오류가 발생했습니다." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: "기기 재연결이 완료되었습니다.",
+        employee: {
+          id: target.id,
+          name: target.name,
+          phone: target.phone,
+          phoneLast4: target.phone_last4,
+          residentNumberMasked: target.resident_number_masked || maskResidentNumber(target.resident_number || ""),
+          birthDate: target.birth_date,
+          gender: target.gender,
+          bankName: target.bank_name,
+          accountNumber: target.account_number,
+          workplaceName: target.workplace_name,
+          employmentType: target.employment_type,
+        },
+        reconnected: true,
+        linkToken: createDeviceLinkToken(target.id, trimmedDeviceId),
+      });
+    }
+
+    // 관리자가 발급한 재연결 코드(영문+숫자)는 예전처럼 코드만으로 재연결 처리
     if (trimmedReconnectCode) {
       const { data: reconnectEmployee, error: reconnectFindError } =
         await supabase

@@ -103,6 +103,12 @@ export default function RegisterDevicePage() {
     const trimmedReconnectCode = reconnectCode.trim().toUpperCase();
     const isReconnectMode = trimmedReconnectCode.length > 0;
 
+    // 재연결 코드 = 주민번호 뒷자리 7자리. 이름도 같이 확인합니다(2026-12-15).
+    if (/^[0-9]{7}$/.test(trimmedReconnectCode) && !name.trim()) {
+      setMessage("이름을 입력하고 재연결 코드 칸에 주민번호 뒷자리 7자리를 넣어주세요.");
+      return;
+    }
+
     if (!isReconnectMode) {
       if (
         !name ||
@@ -340,7 +346,7 @@ export default function RegisterDevicePage() {
                 </div>
 
                 <input
-                  placeholder="재연결 코드 (휴대폰 변경 시만 입력)"
+                  placeholder="재연결 코드 = 주민번호 뒷자리 7자리 (재연결 시만 입력)"
                   value={reconnectCode}
                   onChange={(e) =>
                     setReconnectCode(e.target.value.toUpperCase())
@@ -349,7 +355,7 @@ export default function RegisterDevicePage() {
                 />
 
                 <p className="text-xs text-gray-500">
-                  재연결 코드를 입력하면 위 개인정보 항목 없이 코드만으로 기기 재연결이 가능합니다.
+                  휴대폰을 바꿨거나 다시 연결할 때: 위에 <b>이름</b>만 적고, 이 칸에 <b>주민번호 뒷자리 7자리</b>를 넣은 뒤 기기 재연결하기를 누르세요.
                 </p>
 
                 <div className="rounded-lg border border-gray-200 bg-gray-50 text-black px-4 py-4">

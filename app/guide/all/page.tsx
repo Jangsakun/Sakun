@@ -111,7 +111,7 @@ export default function AllGuidePage() {
             <ul className="list-disc space-y-1 pl-5">
               <li>이름, 휴대폰번호, 주민번호(숫자 13자리), 은행명, 계좌번호</li>
               <li><b>근무지</b> 선택</li>
-              <li>재연결 코드 칸은 <b>비워 두기</b> (휴대폰을 바꿨을 때만 씀)</li>
+              <li>재연결 코드 칸은 <b>비워 두기</b> (다시 연결할 때만 주민번호 뒷자리 7자리 입력)</li>
               <li>개인정보 동의 체크 → <b>등록하기</b></li>
             </ul>
             <Phone shot={SHOTS.signup} caption="가입 화면 (당근 QR로 들어온 경우)" />
@@ -251,7 +251,7 @@ export default function AllGuidePage() {
                 </p>
                 <Phone shot={SHOTS.reconnect} caption="같은 정보로 다시 입력 → 연결" />
                 <p>
-                  <Tag kind="fixed" /> 사장님께 <b>재연결 코드</b>를 받아, 가입 화면 아래 <b>재연결 코드</b> 칸에 코드만 넣고 <b>기기 재연결하기</b>.
+                  <Tag kind="fixed" /> 가입 화면에 <b>이름</b>만 적고, 아래 <b>재연결 코드</b> 칸에 <b>주민번호 뒷자리 7자리</b>를 넣고 <b>기기 재연결하기</b>.
                 </p>
               </Faq>
               <Faq q="'회사 반경 밖입니다' / 'GPS 정확도가 낮습니다'가 나와요">
