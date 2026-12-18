@@ -76,7 +76,15 @@ export async function addEmployeeDevice(supabase: SupabaseClient, employeeId: nu
     .from("employee_devices")
     .insert([{ employee_id: employeeId, device_id: deviceId }]);
 
-  if (insertError) return insertError;
+  if (insertError) {
+    // DB 에 "직원 1명당 기기 1개" 제약(employee_devices_employee_id_key)이 남아 있으면 추가가 막힙니다(2026-12-18 발견).
+    // 그때는 예전처럼 이 기기 하나로 바꿔 연결합니다. 제약을 지우는 SQL(20261218100000_employee_devices_multi.sql)을 실행하면 3개까지 연결됩니다.
+    if (insertError.code === "23505" && /employee_id/.test(`${insertError.message} ${insertError.details ?? ""}`)) {
+      return relinkEmployeeDevice(supabase, employeeId, deviceId);
+    }
+
+    return insertError;
+  }
 
   const { data: rows, error: listError } = await supabase
     .from("employee_devices")
